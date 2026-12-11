@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>سار لايف — غرف صوتية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.20.2/AgoraRTC_N-production.js"></script>
+<style>
+  :root{--bg:#0b0b0d;--s:#141311;--s2:#17160f;--b:#2c2a24;--gold:#e8c26a;--on:#1a1408;--t:#f4f1ea;--m:#a8a49b;--d:#9fd3e6;--bad:#ff8a7a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font-family:Tajawal,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+  button,input{font-family:inherit;font-size:inherit;color:inherit}
+  button{cursor:pointer}
+  .app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+  .view{display:none;flex:1;flex-direction:column;min-height:100dvh}
+  .view.on{display:flex}
+  .top{padding:calc(16px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
+  h1{margin:0;font-size:26px;font-weight:800}
+  .gold{color:var(--gold)} .muted{color:var(--m)}
+  .btn{height:52px;border-radius:14px;border:none;background:var(--gold);color:var(--on);font-size:16px;font-weight:800;padding:0 18px;width:100%}
+  .btn:disabled{background:#3a3426;color:#8d897f}
+  .icon{width:44px;height:44px;border-radius:50%;border:1px solid var(--b);background:var(--s2);display:flex;align-items:center;justify-content:center;flex:none}
+  .icon.gold{background:var(--gold);color:var(--on);border:none}
+  .input{height:50px;border-radius:14px;background:var(--s);border:1px solid var(--b);padding:0 16px;width:100%;outline:none}
+  .input:focus{border-color:var(--gold)}
+  .chip{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--b);background:var(--s);color:#cfcac0;font-weight:700;white-space:nowrap}
+  .chip.on{background:var(--gold);color:var(--on);border-color:var(--gold)}
+  .coins{display:flex;align-items:center;gap:6px;background:#1a1916;border:1px solid #3a3426;padding:8px 12px;border-radius:999px;font-weight:700;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px 24px}
+  .card{border:1px solid #26241f;background:var(--s);border-radius:18px;padding:0;overflow:hidden;text-align:right;display:flex;flex-direction:column}
+  .cover{position:relative;height:110px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800}
+  .live{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);font-size:11px;padding:3px 8px;border-radius:999px;display:flex;align-items:center;gap:4px}
+  .live i{width:6px;height:6px;border-radius:50%;background:#ff5a5a;display:block}
+  .seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 6px;padding:10px 12px 6px}
+  .seat{background:none;border:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;border:2px solid var(--b);position:relative;transition:box-shadow .15s,border-color .15s}
+  .av.empty{border:1.5px dashed #4a463c;color:#6f6b61;background:none}
+  .av.talk{border-color:var(--gold);box-shadow:0 0 0 4px rgba(232,194,106,.25),0 0 18px rgba(232,194,106,.5)}
+  .av .mute{position:absolute;bottom:-3px;left:-3px;width:20px;height:20px;border-radius:50%;background:#000;color:var(--bad);font-size:11px;display:flex;align-items:center;justify-content:center}
+  .sname{font-size:11px;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat{flex:1;overflow-y:auto;padding:8px 14px;display:flex;flex-direction:column;gap:6px}
+  .msg{align-self:flex-start;max-width:88%;font-size:14px;line-height:1.5;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.06);word-break:break-word}
+  .msg b{color:var(--m)}
+  .msg.sys{background:rgba(232,194,106,.12);color:var(--gold)} .msg.sys b{color:var(--gold)}
+  .bar{display:flex;align-items:center;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#0f0e0c}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet.on{display:flex}
+  .panel{width:100%;max-width:480px;background:var(--s2);border-top:1px solid #3a3426;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+  .gifts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .gift{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 2px;border-radius:14px;background:#100f0b;border:1.5px solid var(--b)}
+  .gift.on{background:#2a2414;border-color:var(--gold)}
+  .gift svg{color:var(--gold)}
+  .banner{position:fixed;top:38%;left:50%;transform:translateX(-50%);z-index:30;background:#1d1a12;border:1px solid var(--gold);border-radius:20px;padding:14px 20px;font-size:17px;font-weight:800;color:var(--gold);box-shadow:0 10px 40px rgba(232,194,106,.25);animation:pop 2.6s ease forwards;pointer-events:none;white-space:nowrap}
+  @keyframes pop{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
+  .toast{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1d1a12;border:1px solid var(--gold);border-radius:12px;padding:10px 16px;font-weight:700;z-index:40;display:none;max-width:90%;text-align:center}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .setup{padding:24px;line-height:1.8}
+  .setup code{background:var(--s);padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- إعدادات ناقصة -->
+  <section class="view" id="v-setup">
+    <div class="setup">
+      <h1 class="gold">سار لايف</h1>
+      <p>الملف يحتاج إعدادات قبل ما يشتغل. افتح <code>index.html</code> وعدّل الجزء اللي فوقه كلمة <code>الإعدادات</code>: حط إعدادات Firebase و App ID حق Agora، حسب الدليل.</p>
+    </div>
+  </section>
+
+  <!-- الاسم -->
+  <section class="view" id="v-name">
+    <div style="padding:calc(70px + env(safe-area-inset-top)) 28px 28px;display:flex;flex-direction:column;gap:14px">
+      <div style="width:96px;height:96px;border-radius:28px;background:#1a1712;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;align-self:center;color:var(--gold)">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3.5M8.5 21.5h7"/></svg>
+      </div>
+      <h1 class="gold" style="text-align:center;font-size:34px">سار لايف</h1>
+      <p class="muted" style="text-align:center;margin:0 0 30px">سوالف، ضحك، وأصوات حلوة في غرف مباشرة</p>
+      <label for="nameIn" style="font-weight:700">وش اسمك؟</label>
+      <input id="nameIn" class="input" maxlength="20" placeholder="اسمك في الغرف" autocomplete="nickname">
+      <button id="nameGo" class="btn">ادخل</button>
+      <p class="muted" style="font-size:12px;text-align:center">نسخة تجريبية · العملات مجانية للتجربة</p>
+    </div>
+  </section>
+
+  <!-- الرئيسية -->
+  <section class="view" id="v-home">
+    <div class="top">
+      <div style="flex:1"><h1 class="gold">سار لايف</h1><div class="muted" style="font-size:13px">غرف صوتية مباشرة</div></div>
+      <button class="icon gold" id="toCreate" aria-label="إنشاء غرفة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <span class="coins"><span class="gold">●</span><span class="js-coins">0</span></span>
+    </div>
+    <div class="row" style="padding:0 16px 14px;flex-wrap:nowrap;overflow-x:auto" id="topicBar"></div>
+    <div class="grid" id="roomGrid"></div>
+    <p class="muted" id="noRooms" style="text-align:center;display:none;padding:40px 20px">ما فيه غرف مباشرة الحين<br>افتح أول غرفة من زر +</p>
+  </section>
+
+  <!-- إنشاء غرفة -->
+  <section class="view" id="v-create">
+    <div class="top">
+      <button class="icon js-home" aria-label="رجوع"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <h1 style="font-size:20px">إنشاء غرفة</h1>
+    </div>
+    <div style="padding:8px 16px 24px;display:flex;flex-direction:column;gap:18px">
+      <div id="cPreview" class="cover" style="border-radius:20px;height:140px">س</div>
+      <div><div style="font-weight:700;margin-bottom:10px">لون الغلاف</div><div class="row" id="cColors"></div></div>
+      <div><label for="cName" style="font-weight:700;display:block;margin-bottom:8px">اسم الغرفة</label><input id="cName" class="input" maxlength="30" placeholder="مثلاً: سوالف آخر الليل"></div>
+      <div><div style="font-weight:700;margin-bottom:10px">التصنيف</div><div class="row" id="cTopics"></div></div>
+      <div><div style="font-weight:700;margin-bottom:10px">عدد الكراسي</div><div class="row" id="cSeats"></div></div>
+      <button class="btn" id="cGo">ابدأ الغرفة</button>
+    </div>
+  </section>
+
+  <!-- الغرفة -->
+  <section class="view" id="v-room" style="background:#0f0e0c">
+    <div class="top">
+      <button class="icon" id="leaveRoom" aria-label="خروج من الغرفة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div style="flex:1;min-width:0">
+        <div id="rTitle" style="font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        <div id="rSub" class="muted" style="font-size:12px"></div>
+      </div>
+      <button class="icon" id="endRoom" aria-label="إنهاء الغرفة" style="display:none;color:var(--bad)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v9M6.3 6.3a8 8 0 1011.4 0"/></svg></button>
+      <span class="coins"><span class="gold">●</span><span class="js-coins">0</span></span>
+    </div>
+    <div class="seats" id="seatGrid"></div>
+    <div class="chat" id="chat"></div>
+    <div class="bar">
+      <button class="icon" id="micBtn" aria-label="المايك"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+      <label style="flex:1;display:flex;position:relative"><span class="sr">رسالة</span><input id="msgIn" class="input" style="height:44px;border-radius:999px" maxlength="300" placeholder="قل شي حلو…" enterkeyhint="send"></label>
+      <button class="icon" id="sendBtn" aria-label="إرسال"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 4L4 11l7 2 2 7z"/></svg></button>
+      <button class="icon gold" id="giftBtn" aria-label="الهدايا"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M3 13h18M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/></svg></button>
+    </div>
+  </section>
+</div>
+
+<!-- الهدايا -->
+<div class="sheet" id="giftSheet">
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b id="giftTo" style="font-size:16px"></b><span class="coins"><span class="gold">●</span><span class="js-coins">0</span></span></div>
+    <div class="gifts" id="giftGrid"></div>
+    <div id="giftLow" style="color:var(--bad);text-align:center;display:none">رصيدك ما يكفي</div>
+    <button class="btn" id="giftSend"></button>
+  </div>
+</div>
+
+<!-- قائمة الكرسي -->
+<div class="sheet" id="seatSheet">
+  <div class="panel">
+    <b id="seatWho" style="font-size:16px"></b>
+    <button class="btn" id="seatGift">أرسل هدية</button>
+    <button class="btn" id="seatKick" style="background:var(--s);color:var(--t);border:1px solid var(--b)">نزّله من المايك</button>
+    <button class="btn" id="seatClose" style="background:none;color:var(--m)">إلغاء</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// =====================================================================
+//  الإعدادات — عدّل هذا الجزء فقط
+// =====================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyAy7iQ9HBmlBhTWnsOWr3tTf9zO3BWF7HU",
+  authDomain: "sar-live-6776a.firebaseapp.com",
+  projectId: "sar-live-6776a",
+  storageBucket: "sar-live-6776a.firebasestorage.app",
+  messagingSenderId: "775429405412",
+  appId: "1:775429405412:web:df0dd21826515b74bccaf1"
+};
+const AGORA_APP_ID = "e510dccf53764d9fb738a585f31220fa";
+const AGORA_CERT = "f8f4e9c88dbe442f9d20258fb2941a5d"; // Primary certificate من Agora
+// =====================================================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, limit,
+  onSnapshot, serverTimestamp, increment, runTransaction, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+const PAL = ['#7a4b2a','#2f5d62','#5b3f7a','#3d5a2a','#7a2f3d','#2a4a7a','#6b5a2a','#4a4a52'];
+const TOPICS = ['سوالف','ألعاب','أغاني','كورة','شعر','تعارف'];
+const GIFTS = [
+  { id:'rose', name:'وردة', price:10, icon:'M12 21v-7M12 14c-3 0-5-2-5-5 2 0 3 1 5 3 2-2 3-3 5-3 0 3-2 5-5 5zM12 12c-1.5-2-1.5-5 0-7 1.5 2 1.5 5 0 7z' },
+  { id:'heart', name:'قلب', price:50, icon:'M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z' },
+  { id:'crown', name:'تاج', price:300, icon:'M3 8l4 4 5-7 5 7 4-4-2 11H5zM5 19h14' },
+  { id:'car', name:'سيارة', price:1000, icon:'M3 16v-3l2-5h14l2 5v3zM3 16h18M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z' },
+  { id:'palace', name:'قصر', price:5000, icon:'M4 21V10l3-2 3 2v-3l2-3 2 3v3l3-2 3 2v11zM10 21v-5h4v5M4 21h16' }
+];
+const START_COINS = 2000;
+const colorFor = (id) => PAL[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % PAL.length];
+const first = (s) => [...(s || '؟')][0];
+
+function show(v) { document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); window.scrollTo(0, 0); }
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2200); }
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+function svgIcon(d, size = 26) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); s.append(p); return s;
+}
+
+// ---------- تشغيل ----------
+if (firebaseConfig.apiKey === 'PUT_HERE' || AGORA_APP_ID === 'PUT_HERE' || AGORA_CERT === 'PUT_HERE') { show('setup'); throw new Error('config'); }
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+let me = null;        // { uid, name, coins, diamonds }
+let unsubMe = null;
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u) { await signInAnonymously(auth); return; }
+  const ref = doc(db, 'users', u.uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) { show('name'); return; }
+  startMe(u.uid);
+  show('home'); watchRooms();
+});
+
+$('nameGo').onclick = async () => {
+  const name = $('nameIn').value.trim();
+  if (name.length < 2) return toast('اكتب اسم من حرفين أو أكثر');
+  const uid = auth.currentUser.uid;
+  await setDoc(doc(db, 'users', uid), { name, coins: START_COINS, diamonds: 0, createdAt: serverTimestamp() });
+  startMe(uid); show('home'); watchRooms();
+};
+
+function startMe(uid) {
+  unsubMe?.();
+  unsubMe = onSnapshot(doc(db, 'users', uid), (s) => {
+    me = { uid, ...s.data() };
+    document.querySelectorAll('.js-coins').forEach(x => x.textContent = (me.coins || 0).toLocaleString('en-US'));
+  });
+}
+
+// ---------- الرئيسية ----------
+let topic = null, unsubRooms = null;
+function renderTopics() {
+  const bar = $('topicBar'); bar.replaceChildren();
+  [null, ...TOPICS].forEach(t => bar.append(el('button', { class: 'chip' + (topic === t ? ' on' : ''), text: t || 'الكل', onclick: () => { topic = t; renderTopics(); watchRooms(); } })));
+}
+function watchRooms() {
+  renderTopics();
+  unsubRooms?.();
+  // بدون فهارس مركّبة: نجيب الغرف المباشرة ونرتّب ونفلتر هنا
+  unsubRooms = onSnapshot(query(collection(db, 'rooms'), where('live', '==', true), limit(100)), (s) => {
+    const g = $('roomGrid'); g.replaceChildren();
+    const rooms = [];
+    s.forEach(d => { const r = d.data(); if (!topic || r.topic === topic) rooms.push({ id: d.id, r }); });
+    rooms.sort((a, b) => (b.r.listeners || 0) - (a.r.listeners || 0));
+    $('noRooms').style.display = rooms.length ? 'none' : 'block';
+    rooms.forEach(({ id, r }) => {
+      const d = { id };
+      g.append(el('button', { class: 'card', onclick: () => enterRoom(d.id) },
+        el('div', { class: 'cover', style: 'background:' + PAL[r.colorIndex % PAL.length] }, first(r.title),
+          el('span', { class: 'live' }, el('i'), String(Math.max(0, r.listeners || 0)))),
+        el('div', { style: 'padding:10px 12px 12px' },
+          el('div', { style: 'font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', text: r.title }),
+          el('div', { class: 'muted', style: 'font-size:12px', text: r.hostName }))));
+    });
+  }, (e) => { console.error(e); toast('صار خطأ في تحميل الغرف — تأكد من القواعد في Firestore'); });
+}
+$('toCreate').onclick = () => { renderCreate(); show('create'); };
+document.querySelectorAll('.js-home').forEach(b => b.onclick = () => show('home'));
+
+// ---------- إنشاء غرفة ----------
+const cState = { color: 0, topic: TOPICS[0], seats: 10 };
+function renderCreate() {
+  const name = $('cName').value.trim() || 'اسم الغرفة';
+  $('cPreview').style.background = PAL[cState.color]; $('cPreview').textContent = first(name);
+  $('cColors').replaceChildren(...PAL.slice(0, 6).map((c, i) => el('button', { 'aria-label': 'لون ' + (i + 1), style: `width:44px;height:44px;border-radius:50%;background:${c};border:3px solid ${cState.color === i ? 'var(--gold)' : 'transparent'}`, onclick: () => { cState.color = i; renderCreate(); } })));
+  $('cTopics').replaceChildren(...TOPICS.map(t => el('button', { class: 'chip' + (cState.topic === t ? ' on' : ''), text: t, onclick: () => { cState.topic = t; renderCreate(); } })));
+  $('cSeats').replaceChildren(...[10, 15].map(n => el('button', { class: 'chip' + (cState.seats === n ? ' on' : ''), text: n + ' كرسي', onclick: () => { cState.seats = n; renderCreate(); } })));
+}
+$('cName').oninput = renderCreate;
+$('cGo').onclick = async () => {
+  const title = $('cName').value.trim();
+  if (!title) return toast('اكتب اسم للغرفة');
+  $('cGo').disabled = true;
+  try {
+    const ref = doc(collection(db, 'rooms'));
+    const b = writeBatch(db);
+    b.set(ref, { title, hostId: me.uid, hostName: me.name, colorIndex: cState.color, topic: cState.topic, seatCount: cState.seats, live: true, listeners: 0, createdAt: serverTimestamp() });
+    b.set(doc(db, 'rooms', ref.id, 'seats', '0'), { uid: me.uid, name: me.name, muted: false });
+    await b.commit();
+    $('cName').value = '';
+    await enterRoom(ref.id, true);
+  } catch (e) { console.error(e); toast('ما قدرنا ننشئ الغرفة'); }
+  $('cGo').disabled = false;
+};
+
+// ---------- الصوت (Agora) ----------
+// AccessToken2 (007) RTC token builder for browsers (WebCrypto + CompressionStream)
+async function buildRtcToken(appId, appCert, channel, account, expireSec = 86400, _ts, _salt) {
+  const enc = new TextEncoder();
+  const u16 = (n) => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, n, true); return b; };
+  const u32 = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n >>> 0, true); return b; };
+  const cat = (...a) => { const out = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
+  const str = (bytes) => cat(u16(bytes.length), bytes);
+  const hmac = async (key, msg) => new Uint8Array(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), msg));
+  const ts = _ts ?? Math.floor(Date.now() / 1000);
+  const salt = _salt ?? (1 + Math.floor(Math.random() * 99999999));
+  // RTC service: type 1, privileges join(1), publish audio(2), video(3), data(4)
+  const privs = [1, 2, 3, 4];
+  const service = cat(u16(1), u16(privs.length), ...privs.map(p => cat(u16(p), u32(expireSec))), str(enc.encode(channel)), str(enc.encode(account)));
+  const info = cat(str(enc.encode(appId)), u32(ts), u32(expireSec), u32(salt), u16(1), service);
+  let signing = await hmac(u32(ts), enc.encode(appCert));
+  signing = await hmac(u32(salt), signing);
+  const sig = await hmac(signing, info);
+  const raw = cat(str(sig), info);
+  const cs = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'));
+  const comp = new Uint8Array(await new Response(cs).arrayBuffer());
+  let bin = ''; comp.forEach(b => bin += String.fromCharCode(b));
+  return '007' + btoa(bin);
+}
+
+const rtc = { client: null, mic: null, onMic: false, muted: false, talking: new Set() };
+async function rtcJoin(roomId) {
+  rtc.client = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
+  await rtc.client.setClientRole('audience');
+  rtc.client.on('user-published', async (user, type) => {
+    await rtc.client.subscribe(user, type);
+    if (type === 'audio') user.audioTrack.play();
+  });
+  rtc.client.enableAudioVolumeIndicator();
+  rtc.client.on('volume-indicator', (list) => {
+    const now = new Set();
+    list.forEach(v => { if (v.level > 5) now.add(String(v.uid === 0 ? me.uid : v.uid)); });
+    if (rtc.onMic && !rtc.muted && rtc.mic && rtc.mic.getVolumeLevel() > 0.05) now.add(me.uid);
+    rtc.talking = now; paintTalking();
+  });
+  // توكن يُصنع هنا في المتصفح (نسخة تجريبية — في النسخة الحقيقية يصنعه السيرفر)
+  const token = await buildRtcToken(AGORA_APP_ID, AGORA_CERT, roomId, me.uid, 86400);
+  await rtc.client.join(AGORA_APP_ID, roomId, token, me.uid);
+}
+async function rtcMicOn() {
+  try {
+    await rtc.client.setClientRole('host');
+    rtc.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true });
+    await rtc.client.publish([rtc.mic]);
+    rtc.onMic = true; rtc.muted = false; paintMic();
+    return true;
+  } catch (e) {
+    console.error(e); toast('لازم تسمح للمتصفح يستخدم المايك');
+    await rtc.client.setClientRole('audience').catch(() => {});
+    return false;
+  }
+}
+async function rtcMicOff() {
+  if (rtc.mic) { await rtc.client.unpublish([rtc.mic]).catch(() => {}); rtc.mic.close(); rtc.mic = null; }
+  await rtc.client?.setClientRole('audience').catch(() => {});
+  rtc.onMic = false; rtc.muted = false; paintMic();
+}
+async function rtcLeave() {
+  await rtcMicOff();
+  await rtc.client?.leave().catch(() => {});
+  rtc.client = null; rtc.talking = new Set();
+}
+
+// ---------- الغرفة ----------
+let room = null, roomId = null, seats = {}, unsubs = [], lastGift = null, joinedAt = 0;
+
+async function enterRoom(id, isNew = false) {
+  roomId = id; seats = {}; lastGift = null; joinedAt = Date.now();
+  const snap = await getDoc(doc(db, 'rooms', id));
+  if (!snap.exists() || !snap.data().live) return toast('الغرفة انتهت');
+  room = snap.data();
+  show('room'); $('chat').replaceChildren(); renderRoomHead();
+  try { await rtcJoin(id); }
+  catch (e) { console.error(e); toast('ما اشتغل الصوت — تأكد من App ID حق Agora'); }
+  await updateDoc(doc(db, 'rooms', id), { listeners: increment(1) }).catch(() => {});
+  unsubs.push(onSnapshot(doc(db, 'rooms', id), (s) => {
+    room = s.data();
+    if (!room?.live) { toast('المضيف أنهى الغرفة'); exitRoom(); return; }
+    renderRoomHead(); renderSeats();
+  }));
+  unsubs.push(onSnapshot(collection(db, 'rooms', id, 'seats'), (s) => {
+    seats = {}; s.forEach(d => seats[+d.id] = d.data());
+    renderSeats();
+    // إذا المضيف نزّلني من المايك
+    const mine = Object.values(seats).some(x => x.uid === me.uid);
+    if (!mine && rtc.onMic) rtcMicOff();
+  }));
+  unsubs.push(onSnapshot(query(collection(db, 'rooms', id, 'messages'), orderBy('createdAt', 'desc'), limit(40)), (s) => {
+    const list = []; s.forEach(d => list.unshift({ id: d.id, ...d.data() }));
+    renderChat(list);
+    const g = list.filter(m => m.type === 'gift').pop();
+    if (g && g.id !== lastGift) {
+      const fresh = lastGift !== null || (g.createdAt?.toMillis?.() ?? Date.now()) > joinedAt;
+      lastGift = g.id;
+      if (fresh) banner(`${g.name} ${g.text}`);
+    }
+  }));
+  if (isNew) {
+    // اللي أنشأ الغرفة جالس على الكرسي الأول تلقائياً
+    await rtcMicOn();
+  }
+}
+function renderRoomHead() {
+  if (!room) return;
+  $('rTitle').textContent = room.title;
+  $('rSub').textContent = `المضيف: ${room.hostName} · ${Math.max(0, room.listeners || 0)} مستمع`;
+  $('endRoom').style.display = room.hostId === me.uid ? 'flex' : 'none';
+}
+function renderSeats() {
+  if (!room) return;
+  const g = $('seatGrid'); g.replaceChildren();
+  for (let i = 0; i < room.seatCount; i++) {
+    const s = seats[i];
+    const isMe = s?.uid === me.uid;
+    const av = s
+      ? el('span', { class: 'av', 'data-uid': s.uid, style: `background:${isMe ? 'var(--gold)' : colorFor(s.uid)};color:${isMe ? 'var(--on)' : '#fff'}` }, isMe ? 'أ' : first(s.name), s.muted ? el('span', { class: 'mute', text: '✕' }) : null)
+      : el('span', { class: 'av empty' }, svgIcon('M9 3h6v11H9zM5 11a7 7 0 0014 0M12 18v3', 20));
+    g.append(el('button', { class: 'seat', 'aria-label': s ? s.name : 'كرسي فاضي ' + (i + 1), onclick: () => tapSeat(i) }, av,
+      el('span', { class: 'sname', style: 'color:' + (s ? '#e9e5dc' : '#6f6b61'), text: s ? (isMe ? 'أنت' : s.name) : String(i + 1) })));
+  }
+  paintTalking(); paintMic();
+}
+function paintTalking() {
+  document.querySelectorAll('.av[data-uid]').forEach(a => {
+    const s = Object.values(seats).find(x => x.uid === a.dataset.uid);
+    a.classList.toggle('talk', rtc.talking.has(a.dataset.uid) && !s?.muted);
+  });
+}
+function paintMic() {
+  const b = $('micBtn');
+  const on = rtc.onMic && !rtc.muted;
+  b.style.background = on ? 'var(--gold)' : 'var(--s2)';
+  b.style.color = on ? 'var(--on)' : (rtc.onMic ? 'var(--bad)' : '#5b574e');
+  b.setAttribute('aria-label', !rtc.onMic ? 'اجلس على كرسي عشان تتكلم' : (rtc.muted ? 'تشغيل المايك' : 'كتم المايك'));
+}
+function renderChat(list) {
+  const c = $('chat'); const atBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
+  c.replaceChildren(...list.map(m => el('div', { class: 'msg' + (m.type !== 'chat' ? ' sys' : '') }, el('b', { text: m.name + ': ' }), m.text)));
+  if (atBottom || list.length < 8) c.scrollTop = c.scrollHeight;
+}
+function banner(text) {
+  const b = el('div', { class: 'banner', text }); document.body.append(b); setTimeout(() => b.remove(), 2700);
+}
+
+async function tapSeat(i) {
+  const s = seats[i];
+  const seatsCol = collection(db, 'rooms', roomId, 'seats');
+  if (!s) {
+    try {
+      const ok = await runTransaction(db, async (tx) => {
+        const target = doc(seatsCol, String(i));
+        const snap = await tx.get(target);
+        if (snap.exists()) return false;
+        for (const [k, v] of Object.entries(seats)) if (v.uid === me.uid) tx.delete(doc(seatsCol, k));
+        tx.set(target, { uid: me.uid, name: me.name, muted: false });
+        return true;
+      });
+      if (!ok) return toast('الكرسي انحجز');
+      if (!rtc.onMic) await rtcMicOn();
+    } catch (e) { console.error(e); toast('ما قدرت تجلس'); }
+  } else if (s.uid === me.uid) {
+    await deleteDoc(doc(seatsCol, String(i)));
+    await rtcMicOff();
+  } else {
+    openSeatMenu(i, s);
+  }
+}
+
+$('micBtn').onclick = async () => {
+  if (!rtc.onMic) return toast('اضغط كرسي فاضي عشان تطلع على المايك');
+  rtc.muted = !rtc.muted;
+  await rtc.mic?.setMuted(rtc.muted);
+  const idx = Object.keys(seats).find(k => seats[k].uid === me.uid);
+  if (idx != null) updateDoc(doc(db, 'rooms', roomId, 'seats', idx), { muted: rtc.muted }).catch(() => {});
+  paintMic();
+};
+
+async function sendMsg() {
+  const t = $('msgIn').value.trim(); if (!t) return;
+  $('msgIn').value = '';
+  await addDoc(collection(db, 'rooms', roomId, 'messages'), { uid: me.uid, name: me.name, text: t, type: 'chat', createdAt: serverTimestamp() }).catch(() => toast('ما انرسلت'));
+}
+$('sendBtn').onclick = sendMsg;
+$('msgIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMsg(); });
+
+async function exitRoom() {
+  const id = roomId; if (!id) return;
+  roomId = null;
+  unsubs.forEach(u => u()); unsubs = [];
+  const mine = Object.entries(seats).filter(([, v]) => v.uid === me.uid);
+  for (const [k] of mine) await deleteDoc(doc(db, 'rooms', id, 'seats', k)).catch(() => {});
+  await updateDoc(doc(db, 'rooms', id), { listeners: increment(-1) }).catch(() => {});
+  await rtcLeave();
+  room = null; seats = {};
+  show('home');
+}
+$('leaveRoom').onclick = exitRoom;
+$('endRoom').onclick = async () => { if (!confirmEnd()) return; await updateDoc(doc(db, 'rooms', roomId), { live: false }); };
+function confirmEnd() { return window.confirm('تنهي الغرفة للكل؟'); }
+window.addEventListener('pagehide', () => { if (roomId) exitRoom(); });
+
+// ---------- قائمة الكرسي ----------
+let seatTarget = null;
+function openSeatMenu(i, s) {
+  seatTarget = { i, ...s };
+  $('seatWho').textContent = s.name;
+  $('seatKick').style.display = room.hostId === me.uid ? 'block' : 'none';
+  $('seatSheet').classList.add('on');
+}
+$('seatClose').onclick = () => $('seatSheet').classList.remove('on');
+$('seatSheet').onclick = (e) => { if (e.target.id === 'seatSheet') $('seatSheet').classList.remove('on'); };
+$('seatGift').onclick = () => { $('seatSheet').classList.remove('on'); openGifts(seatTarget.uid, seatTarget.name); };
+$('seatKick').onclick = async () => { $('seatSheet').classList.remove('on'); await deleteDoc(doc(db, 'rooms', roomId, 'seats', String(seatTarget.i))).catch(() => toast('ما قدرنا')); };
+
+// ---------- الهدايا ----------
+let giftSel = 0, giftTo = null;
+function openGifts(uid, name) {
+  if (uid === me.uid) return toast('ما تقدر ترسل هدية لنفسك');
+  giftTo = { uid, name }; $('giftTo').textContent = 'هدية إلى ' + name;
+  renderGifts(); $('giftSheet').classList.add('on');
+}
+function renderGifts() {
+  $('giftGrid').replaceChildren(...GIFTS.map((g, i) => el('button', { class: 'gift' + (i === giftSel ? ' on' : ''), onclick: () => { giftSel = i; renderGifts(); } },
+    svgIcon(g.icon, 28), el('span', { style: 'font-size:12px;font-weight:700', text: g.name }), el('span', { class: 'muted', style: 'font-size:11px', text: String(g.price) }))));
+  const g = GIFTS[giftSel]; const low = (me.coins || 0) < g.price;
+  $('giftLow').style.display = low ? 'block' : 'none';
+  $('giftSend').disabled = low; $('giftSend').textContent = `إرسال ${g.name} · ${g.price}`;
+}
+$('giftBtn').onclick = () => openGifts(room.hostId, room.hostName);
+$('giftSheet').onclick = (e) => { if (e.target.id === 'giftSheet') $('giftSheet').classList.remove('on'); };
+$('giftSend').onclick = async () => {
+  const g = GIFTS[giftSel]; const to = giftTo; $('giftSheet').classList.remove('on');
+  try {
+    await runTransaction(db, async (tx) => {
+      const fromRef = doc(db, 'users', me.uid), toRef = doc(db, 'users', to.uid);
+      const f = await tx.get(fromRef);
+      if ((f.data().coins || 0) < g.price) throw new Error('low');
+      tx.update(fromRef, { coins: increment(-g.price) });
+      tx.update(toRef, { diamonds: increment(Math.floor(g.price / 2)) });
+      tx.set(doc(collection(db, 'rooms', roomId, 'messages')), { uid: me.uid, name: me.name, text: `أرسل ${g.name} إلى ${to.name}`, type: 'gift', createdAt: serverTimestamp() });
+    });
+  } catch (e) { console.error(e); toast(e.message === 'low' ? 'رصيدك ما يكفي' : 'ما انرسلت الهدية'); }
+};
+</script>
+</body>
+</html>
